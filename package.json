@@ -13,6 +13,6 @@
     "release": "node scripts/release-package.mjs"
   },
   "devDependencies": {
-    "@progressus-hk/aura-pkg": "^0.1.0"
+    "@progressus-hk/aura-pkg": "^0.2.0"
   }
 }

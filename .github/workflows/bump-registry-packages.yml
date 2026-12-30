@@ -1,0 +1,65 @@
+name: Bump @progressus-hk registry packages
+
+on:
+  repository_dispatch:
+    types: [registry-package-released]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Target version (e.g. 0.2.0). Leave empty for latest."
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+  packages: read
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://npm.pkg.github.com
+          scope: "@progressus-hk"
+
+      - name: Resolve target version
+        id: target
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_VERSION: ${{ github.event.client_payload.version || inputs.version }}
+        run: |
+          VERSION="$INPUT_VERSION"
+          if [ -z "$VERSION" ]; then
+            VERSION="$(pnpm view @progressus-hk/aura-pkg version)"
+          fi
+          VERSION="${VERSION#v}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Update @progressus-hk/aura-pkg
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.target.outputs.version }}
+        run: |
+          pnpm add -D "@progressus-hk/aura-pkg@^${VERSION}" --ignore-scripts
+          rm -f pnpm-lock.yaml
+
+      - name: Open pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: chore/bump-registry-packages
+          delete-branch: true
+          commit-message: "chore(deps): bump @progressus-hk/aura-pkg to v${{ steps.target.outputs.version }}"
+          title: "chore(deps): bump @progressus-hk/aura-pkg to v${{ steps.target.outputs.version }}"
+          body: |
+            Automated update triggered by `progressus-hk/registry` `v${{ steps.target.outputs.version }}`.
+
+            - `@progressus-hk/aura-pkg`: `^${{ steps.target.outputs.version }}`

@@ -1,7 +1,7 @@
 {
   "targets": {
     "darwin-arm64": {
-      "runner": "macos-14",
+      "runner": "macos-15",
       "moduleId": "mobile-preview",
       "binaries": [
         {

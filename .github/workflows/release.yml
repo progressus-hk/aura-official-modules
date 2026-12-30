@@ -156,7 +156,7 @@ jobs:
     name: Publish darwin-arm64 (${{ matrix.package }})
     needs: [plan, publish-universal]
     if: ${{ needs.plan.outputs.has_darwin_arm64 == 'true' }}
-    runs-on: macos-14
+    runs-on: macos-15
     environment: ${{ needs.plan.outputs.environment }}
     strategy:
       fail-fast: false

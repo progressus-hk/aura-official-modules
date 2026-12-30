@@ -34,7 +34,7 @@ jobs:
 
   verify-macos-native:
     name: Verify darwin-arm64 native build (aura.mobile-preview)
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

@@ -54,11 +54,11 @@ node scripts/release-package.mjs --publish aura.git-worktree --visibility public
 
 ### Required GitHub Environment Configuration
 
-Configure `staging` and `production` environments in **Settings → Environments**:
+Configure `UAT` (used by `staging`) and `PROD` (used by `production`, once ready) environments in **Settings → Environments**:
 
 | Kind | Name | Value |
 |---|---|---|
-| Variable | `AURA_REGISTRY_URL` | `https://staging-registry.progressushk.com` / `https://registry.progressushk.com` |
+| Variable | `AURA_REGISTRY_URL` | `https://staging-registry.progressushk.com` (`UAT`) / `https://registry.progressushk.com` (`PROD`) |
 | Secret | `AURA_REGISTRY_TOKEN` | Scoped `apub_...` publish token minted for the `aura` publisher in Neurogate Admin |
 
 > Native-binary builds (`aura.mobile-preview` `darwin-arm64`) compile `aura-sim-bridge.swift` fresh on `macos-15` runners, stamp the binary's SHA-256 into `permissions.nativeBinaries`, and always enter the Neurogate Admin Review Queue for manual approval and Ed25519 signing.

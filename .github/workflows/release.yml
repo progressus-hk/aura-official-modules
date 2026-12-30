@@ -48,6 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       environment: ${{ steps.plan.outputs.environment }}
+      target_environment: ${{ steps.plan.outputs.target_environment }}
       visibility: ${{ steps.plan.outputs.visibility }}
       universal_matrix: ${{ steps.plan.outputs.universal_matrix }}
       darwin_arm64_matrix: ${{ steps.plan.outputs.darwin_arm64_matrix }}
@@ -63,7 +64,7 @@ jobs:
             const refName = process.env.GITHUB_REF_NAME || "";
 
             let packages = [];
-            let envName = "production";
+            let targetEnv = "production";
             let visibility = "public";
 
             if (eventName === "push") {
@@ -81,7 +82,7 @@ jobs:
               }
               packages = [pkgId];
             } else {
-              envName = process.env.INPUT_ENV || "staging";
+              targetEnv = process.env.INPUT_ENV || "staging";
               visibility = process.env.INPUT_VISIBILITY || "public";
               const chosen = process.env.INPUT_PACKAGE;
               if (chosen === "all") {
@@ -94,6 +95,15 @@ jobs:
               }
             }
 
+            const githubEnvironmentMap = {
+              staging: "UAT",
+              production: "PROD",
+            };
+            const ghEnv = githubEnvironmentMap[targetEnv];
+            if (!ghEnv) {
+              throw new Error(`Unsupported target environment: ${targetEnv}`);
+            }
+
             const darwinArm64 = packages.filter((pkgId) => {
               const buildPath = path.join("packages", pkgId, "build.json");
               if (!fs.existsSync(buildPath)) return false;
@@ -102,7 +112,8 @@ jobs:
             });
 
             const out = process.env.GITHUB_OUTPUT;
-            fs.appendFileSync(out, `environment=${envName}\n`);
+            fs.appendFileSync(out, `environment=${ghEnv}\n`);
+            fs.appendFileSync(out, `target_environment=${targetEnv}\n`);
             fs.appendFileSync(out, `visibility=${visibility}\n`);
             fs.appendFileSync(out, `universal_matrix=${JSON.stringify(packages)}\n`);
             fs.appendFileSync(out, `darwin_arm64_matrix=${JSON.stringify(darwinArm64)}\n`);
@@ -149,7 +160,7 @@ jobs:
       - name: Write job summary
         run: |
           echo "### Published \`${{ matrix.package }}\` (\`universal\`)" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Environment: \`${{ needs.plan.outputs.environment }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Environment: \`${{ needs.plan.outputs.target_environment }}\` (GitHub Environment: \`${{ needs.plan.outputs.environment }}\`)" >> "$GITHUB_STEP_SUMMARY"
           echo "- Visibility: \`${{ needs.plan.outputs.visibility }}\`" >> "$GITHUB_STEP_SUMMARY"
 
   publish-darwin-arm64:
@@ -189,6 +200,6 @@ jobs:
       - name: Write job summary
         run: |
           echo "### Published \`${{ matrix.package }}\` (\`darwin-arm64\`)" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Environment: \`${{ needs.plan.outputs.environment }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Environment: \`${{ needs.plan.outputs.target_environment }}\` (GitHub Environment: \`${{ needs.plan.outputs.environment }}\`)" >> "$GITHUB_STEP_SUMMARY"
           echo "- Visibility: \`${{ needs.plan.outputs.visibility }}\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- Native binary builds require manual approval in Neurogate Admin Review Queue." >> "$GITHUB_STEP_SUMMARY"

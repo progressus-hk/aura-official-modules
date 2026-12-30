@@ -1,0 +1,34 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "aura.meeting-transcribe",
+  "displayName": "Meeting Transcribe",
+  "version": "1.2.0",
+  "description": "Live meeting transcription with Mic, System Audio Only, or Mic + System Audio capture, live & batch AI translation, AI summaries, and Space Markdown export.",
+  "author": {
+    "name": "Progressus HK Limited",
+    "url": "https://progressushk.com"
+  },
+  "homepage": "https://progressushk.com",
+  "repository": "https://github.com/progressus-hk/aura-official-modules",
+  "license": "MIT",
+  "keywords": [
+    "meeting",
+    "transcription",
+    "audio",
+    "translation",
+    "notes"
+  ],
+  "extensions": {
+    "com.progressushk.aura": {
+      "engines": {
+        "aura": ">=0.1.0"
+      },
+      "kind": "plugin",
+      "category": "productivity",
+      "icon": "mic",
+      "modules": [
+        "./modules/meeting-transcribe"
+      ]
+    }
+  }
+}

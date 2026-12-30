@@ -1,0 +1,33 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "aura.git-worktree",
+  "displayName": "Git Worktree",
+  "version": "1.0.0",
+  "description": "Inspect, create, and remove Git worktrees in the current workspace.",
+  "author": {
+    "name": "Progressus HK Limited",
+    "url": "https://progressushk.com"
+  },
+  "homepage": "https://progressushk.com",
+  "repository": "https://github.com/progressus-hk/aura-official-modules",
+  "license": "MIT",
+  "keywords": [
+    "git",
+    "worktree",
+    "branches",
+    "workspace"
+  ],
+  "extensions": {
+    "com.progressushk.aura": {
+      "engines": {
+        "aura": ">=0.1.0"
+      },
+      "kind": "plugin",
+      "category": "developer-tools",
+      "icon": "git-branch",
+      "modules": [
+        "./modules/git-worktree"
+      ]
+    }
+  }
+}

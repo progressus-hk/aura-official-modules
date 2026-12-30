@@ -1,0 +1,141 @@
+{
+  "id": "meeting-transcribe",
+  "name": "Meeting Transcribe",
+  "version": "1.2.0",
+  "description": "Live meeting transcription with Mic, System Audio Only, or Mic + System Audio capture, live & batch AI translation, AI summaries, and Space Markdown export.",
+  "icon": "mic",
+  "entries": {
+    "ui": "src/ui/index.tsx",
+    "backend": "src/backend/index.ts"
+  },
+  "permissions": {
+    "backend": true,
+    "workspace.fs": true,
+    "network.localhost": true,
+    "ai.roles": ["chat", "transcription"],
+    "aghub": "rw",
+    "agent.tools": true
+  },
+  "contributes": {
+    "views": [
+      {
+        "id": "main",
+        "title": "Meeting Transcribe",
+        "slot": "space-module",
+        "group": "knowledge",
+        "icon": "mic"
+      },
+      {
+        "id": "transcript",
+        "title": "Meeting Transcribe",
+        "slot": "artifact-tab",
+        "group": "knowledge",
+        "icon": "mic"
+      }
+    ],
+    "agentTools": [
+      {
+        "name": "meeting_list_sessions",
+        "description": "List recorded meeting transcription sessions in this Space.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "meeting_get_transcript",
+        "description": "Fetch the full timestamped transcript and summary of a recorded meeting session.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "description": "Meeting session identifier returned by meeting_list_sessions."
+            }
+          },
+          "required": ["sessionId"]
+        }
+      },
+      {
+        "name": "meeting_summarize",
+        "description": "Generate an AI summary with key decisions and action items for a recorded meeting session.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "description": "Meeting session identifier."
+            }
+          },
+          "required": ["sessionId"]
+        }
+      },
+      {
+        "name": "meeting_translate",
+        "description": "Translate a recorded meeting transcript (and summary if present) into a target language using AI.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "description": "Meeting session identifier."
+            },
+            "targetLanguage": {
+              "type": "string",
+              "description": "Target language code or name (e.g. 'en', 'zh-Hant', 'zh-Hans', 'ja', 'ko', 'es')."
+            }
+          },
+          "required": ["sessionId", "targetLanguage"]
+        }
+      },
+      {
+        "name": "meeting_save_markdown",
+        "description": "Export a meeting transcript and summary as a Markdown file inside the Space workspace (.aura/meetings/).",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "description": "Meeting session identifier."
+            },
+            "relativePath": {
+              "type": "string",
+              "description": "Optional workspace-relative path (defaults to .aura/meetings/<date>-<slug>.md)."
+            }
+          },
+          "required": ["sessionId"]
+        }
+      },
+      {
+        "name": "meeting_sync_aghub",
+        "description": "Sync a meeting's Executive Summary, Key Decisions, Action Items, and Open Questions into the Space's mounted AgHub Context as a Changeset or Proposals.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "type": "string",
+              "description": "Meeting session identifier."
+            },
+            "mode": {
+              "type": "string",
+              "enum": ["changeset", "proposal"],
+              "description": "Write mode: 'changeset' commits directly to a writable mount; 'proposal' submits pending proposals for review."
+            },
+            "contextId": {
+              "type": "string",
+              "description": "Optional mounted AgHub Context id (defaults to the Space's primary mounted Context)."
+            }
+          },
+          "required": ["sessionId"]
+        }
+      }
+    ],
+    "commands": [
+      {
+        "id": "meeting.start",
+        "title": "Start Meeting Transcription",
+        "target": "ui"
+      }
+    ]
+  }
+}

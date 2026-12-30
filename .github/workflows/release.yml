@@ -1,0 +1,194 @@
+name: Release Package
+
+on:
+  push:
+    tags:
+      - "aura.*@*"
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "Package to publish (or 'all' for all 4 official packages)"
+        required: true
+        type: choice
+        options:
+          - all
+          - aura.aura-sourcetrace
+          - aura.git-worktree
+          - aura.meeting-transcribe
+          - aura.mobile-preview
+      environment:
+        description: "Target registry environment"
+        required: true
+        default: staging
+        type: choice
+        options:
+          - staging
+          - production
+      visibility:
+        description: "Package visibility"
+        required: true
+        default: public
+        type: choice
+        options:
+          - public
+          - unlisted
+      changelog:
+        description: "Optional changelog note"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  plan:
+    name: Resolve release matrix
+    runs-on: ubuntu-latest
+    outputs:
+      environment: ${{ steps.plan.outputs.environment }}
+      visibility: ${{ steps.plan.outputs.visibility }}
+      universal_matrix: ${{ steps.plan.outputs.universal_matrix }}
+      darwin_arm64_matrix: ${{ steps.plan.outputs.darwin_arm64_matrix }}
+      has_darwin_arm64: ${{ steps.plan.outputs.has_darwin_arm64 }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const eventName = process.env.GITHUB_EVENT_NAME;
+            const refName = process.env.GITHUB_REF_NAME || "";
+
+            let packages = [];
+            let envName = "production";
+            let visibility = "public";
+
+            if (eventName === "push") {
+              const atIdx = refName.lastIndexOf("@");
+              if (atIdx <= 0) throw new Error(`Invalid tag format: ${refName}`);
+              const pkgId = refName.slice(0, atIdx);
+              const tagVer = refName.slice(atIdx + 1);
+              const pluginPath = path.join("packages", pkgId, "plugin.json");
+              if (!fs.existsSync(pluginPath)) {
+                throw new Error(`Package directory not found for tag ${refName}`);
+              }
+              const plugin = JSON.parse(fs.readFileSync(pluginPath, "utf8"));
+              if (plugin.version !== tagVer) {
+                throw new Error(`Tag version (${tagVer}) does not match plugin.json version (${plugin.version})`);
+              }
+              packages = [pkgId];
+            } else {
+              envName = process.env.INPUT_ENV || "staging";
+              visibility = process.env.INPUT_VISIBILITY || "public";
+              const chosen = process.env.INPUT_PACKAGE;
+              if (chosen === "all") {
+                packages = fs.readdirSync("packages", { withFileTypes: true })
+                  .filter((d) => d.isDirectory() && !d.name.startsWith("."))
+                  .map((d) => d.name)
+                  .sort();
+              } else {
+                packages = [chosen];
+              }
+            }
+
+            const darwinArm64 = packages.filter((pkgId) => {
+              const buildPath = path.join("packages", pkgId, "build.json");
+              if (!fs.existsSync(buildPath)) return false;
+              const cfg = JSON.parse(fs.readFileSync(buildPath, "utf8"));
+              return Boolean(cfg.targets && cfg.targets["darwin-arm64"]);
+            });
+
+            const out = process.env.GITHUB_OUTPUT;
+            fs.appendFileSync(out, `environment=${envName}\n`);
+            fs.appendFileSync(out, `visibility=${visibility}\n`);
+            fs.appendFileSync(out, `universal_matrix=${JSON.stringify(packages)}\n`);
+            fs.appendFileSync(out, `darwin_arm64_matrix=${JSON.stringify(darwinArm64)}\n`);
+            fs.appendFileSync(out, `has_darwin_arm64=${darwinArm64.length > 0 ? "true" : "false"}\n`);
+          '
+        env:
+          INPUT_PACKAGE: ${{ inputs.package }}
+          INPUT_ENV: ${{ inputs.environment }}
+          INPUT_VISIBILITY: ${{ inputs.visibility }}
+
+  publish-universal:
+    name: Publish universal (${{ matrix.package }})
+    needs: plan
+    runs-on: ubuntu-latest
+    environment: ${{ needs.plan.outputs.environment }}
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJson(needs.plan.outputs.universal_matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://npm.pkg.github.com
+          scope: "@progressus-hk"
+      - name: Install dependencies
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: pnpm install
+      - name: Publish universal archive
+        env:
+          AURA_REGISTRY_URL: ${{ vars.AURA_REGISTRY_URL }}
+          AURA_REGISTRY_TOKEN: ${{ secrets.AURA_REGISTRY_TOKEN }}
+        run: |
+          args=(--publish "${{ matrix.package }}" --target universal --visibility "${{ needs.plan.outputs.visibility }}")
+          if [ -n "${{ inputs.changelog }}" ]; then
+            args+=(--changelog "${{ inputs.changelog }}")
+          fi
+          node scripts/release-package.mjs "${args[@]}"
+      - name: Write job summary
+        run: |
+          echo "### Published \`${{ matrix.package }}\` (\`universal\`)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Environment: \`${{ needs.plan.outputs.environment }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Visibility: \`${{ needs.plan.outputs.visibility }}\`" >> "$GITHUB_STEP_SUMMARY"
+
+  publish-darwin-arm64:
+    name: Publish darwin-arm64 (${{ matrix.package }})
+    needs: [plan, publish-universal]
+    if: ${{ needs.plan.outputs.has_darwin_arm64 == 'true' }}
+    runs-on: macos-14
+    environment: ${{ needs.plan.outputs.environment }}
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJson(needs.plan.outputs.darwin_arm64_matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://npm.pkg.github.com
+          scope: "@progressus-hk"
+      - name: Install dependencies
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: pnpm install
+      - name: Compile native binary & publish darwin-arm64 archive
+        env:
+          AURA_REGISTRY_URL: ${{ vars.AURA_REGISTRY_URL }}
+          AURA_REGISTRY_TOKEN: ${{ secrets.AURA_REGISTRY_TOKEN }}
+        run: |
+          args=(--publish "${{ matrix.package }}" --target darwin-arm64 --visibility "${{ needs.plan.outputs.visibility }}")
+          if [ -n "${{ inputs.changelog }}" ]; then
+            args+=(--changelog "${{ inputs.changelog }}")
+          fi
+          node scripts/release-package.mjs "${args[@]}"
+      - name: Write job summary
+        run: |
+          echo "### Published \`${{ matrix.package }}\` (\`darwin-arm64\`)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Environment: \`${{ needs.plan.outputs.environment }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Visibility: \`${{ needs.plan.outputs.visibility }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Native binary builds require manual approval in Neurogate Admin Review Queue." >> "$GITHUB_STEP_SUMMARY"

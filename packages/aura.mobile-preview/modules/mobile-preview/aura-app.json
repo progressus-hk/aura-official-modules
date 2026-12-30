@@ -1,0 +1,267 @@
+{
+  "id": "mobile-preview",
+  "name": "Mobile Preview",
+  "version": "1.3.4",
+  "description": "Preview local servers, Android emulators, and iOS simulators.",
+  "icon": "smartphone",
+  "entries": {
+    "ui": "src/ui/index.tsx",
+    "backend": "src/backend/index.ts"
+  },
+  "permissions": {
+    "backend": true,
+    "network.localhost": true,
+    "workspace.exec": ["adb", "emulator", "xcrun"],
+    "agent.tools": true
+  },
+  "contributes": {
+    "views": [
+      {
+        "id": "preview",
+        "title": "Mobile Preview",
+        "slot": "artifact-tab",
+        "group": "inspect",
+        "icon": "smartphone"
+      },
+      {
+        "id": "main",
+        "title": "Mobile Preview",
+        "slot": "space-module",
+        "group": "inspect",
+        "icon": "smartphone"
+      }
+    ],
+    "agentTools": [
+      {
+        "name": "mobile_platform_status",
+        "description": "Inspect host OS support and local tooling availability for Android Emulators (ADB/gRPC) and iOS Simulators (macOS only; explicitly reports unsupported on Windows).",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "mobile_list_devices",
+        "description": "List available Android Emulators/devices and (on macOS) iOS Simulators, including running state and transport capabilities.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "platform": {
+              "type": "string",
+              "enum": ["all", "android", "ios"],
+              "description": "Optional platform filter."
+            }
+          }
+        }
+      },
+      {
+        "name": "mobile_boot_device",
+        "description": "Boot a local Android AVD or (on macOS) an iOS Simulator. Rejects iOS Simulator boot requests on Windows and Linux.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "deviceId": {
+              "type": "string",
+              "description": "Device identifier from mobile_list_devices (e.g. android:avd:Pixel_9 or ios:<UDID>)."
+            }
+          },
+          "required": ["deviceId"]
+        }
+      },
+      {
+        "name": "mobile_shutdown_device",
+        "description": "Shut down a running Android Emulator (adb emu kill) or macOS iOS Simulator (xcrun simctl shutdown).",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "deviceId": {
+              "type": "string",
+              "description": "Running device identifier (e.g. android:emulator-5554 or ios:<UDID>)."
+            }
+          },
+          "required": ["deviceId"]
+        }
+      },
+      {
+        "name": "mobile_open_url",
+        "description": "Open a URL or custom deep link (https://, myapp://, exp://) on a booted Android Emulator or macOS iOS Simulator.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "deviceId": {
+              "type": "string",
+              "description": "Target booted device identifier."
+            },
+            "url": {
+              "type": "string",
+              "description": "URL or deep link to open (must include a scheme such as https:// or myapp://)."
+            }
+          },
+          "required": ["deviceId", "url"]
+        }
+      },
+      {
+        "name": "mobile_install_app",
+        "description": "Install an Android .apk or macOS iOS Simulator .app / .zip bundle onto a booted mobile device.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "deviceId": {
+              "type": "string",
+              "description": "Target booted device identifier."
+            },
+            "path": {
+              "type": "string",
+              "description": "Absolute local path to the .apk (Android) or .app / .zip (iOS Simulator)."
+            }
+          },
+          "required": ["deviceId", "path"]
+        }
+      },
+      {
+        "name": "mobile_accessibility_tree",
+        "description": "Inspect the live UI accessibility hierarchy (labels, text, resource/accessibility IDs, roles, bounds, and tap centers) of a booted Android device (uiautomator) or macOS iOS Simulator (AXPTranslator).",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "deviceId": {
+              "type": "string",
+              "description": "Target booted device identifier."
+            }
+          },
+          "required": ["deviceId"]
+        }
+      },
+      {
+        "name": "mobile_tap_element",
+        "description": "Find an element in the live accessibility tree by index, identifier, label, or text and tap its center — avoids guessing pixel coordinates from screenshots.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "deviceId": {
+              "type": "string",
+              "description": "Target booted device identifier."
+            },
+            "index": {
+              "type": "integer",
+              "description": "Element index from mobile_accessibility_tree."
+            },
+            "identifier": {
+              "type": "string",
+              "description": "Android resource-id or iOS accessibilityIdentifier (exact or substring)."
+            },
+            "label": {
+              "type": "string",
+              "description": "Accessibility label or content-desc (exact or substring)."
+            },
+            "text": {
+              "type": "string",
+              "description": "Visible text of the element (exact or substring)."
+            },
+            "role": {
+              "type": "string",
+              "description": "Optional role/class filter (e.g. Button, AXButton, EditText)."
+            }
+          },
+          "required": ["deviceId"]
+        }
+      },
+      {
+        "name": "mobile_screenshot",
+        "description": "Capture the current screen of a booted Android device/emulator or macOS iOS Simulator as a base64 PNG with dimensions.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "deviceId": {
+              "type": "string",
+              "description": "Target booted device identifier."
+            }
+          },
+          "required": ["deviceId"]
+        }
+      },
+      {
+        "name": "mobile_tap",
+        "description": "Tap coordinates (x, y) in device pixel space on a booted mobile device.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "deviceId": {
+              "type": "string",
+              "description": "Target booted device identifier."
+            },
+            "x": {
+              "type": "number",
+              "description": "Horizontal pixel coordinate."
+            },
+            "y": {
+              "type": "number",
+              "description": "Vertical pixel coordinate."
+            }
+          },
+          "required": ["deviceId", "x", "y"]
+        }
+      },
+      {
+        "name": "mobile_swipe",
+        "description": "Swipe from (x1, y1) to (x2, y2) on a booted mobile device.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "deviceId": { "type": "string" },
+            "x1": { "type": "number" },
+            "y1": { "type": "number" },
+            "x2": { "type": "number" },
+            "y2": { "type": "number" },
+            "durationMs": {
+              "type": "number",
+              "description": "Optional swipe duration in milliseconds (default 250)."
+            }
+          },
+          "required": ["deviceId", "x1", "y1", "x2", "y2"]
+        }
+      },
+      {
+        "name": "mobile_type_text",
+        "description": "Type text into the currently focused field on a booted mobile device.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "deviceId": { "type": "string" },
+            "text": { "type": "string" }
+          },
+          "required": ["deviceId", "text"]
+        }
+      },
+      {
+        "name": "mobile_button",
+        "description": "Press a hardware/navigation button on a booted mobile device (home, back, recents, power, volume-up, volume-down).",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "deviceId": { "type": "string" },
+            "button": {
+              "type": "string",
+              "enum": [
+                "home",
+                "back",
+                "recents",
+                "power",
+                "volume-up",
+                "volume-down"
+              ]
+            }
+          },
+          "required": ["deviceId", "button"]
+        }
+      }
+    ],
+    "commands": [
+      {
+        "id": "preview.refresh",
+        "title": "Refresh Mobile Preview",
+        "target": "ui"
+      }
+    ]
+  }
+}

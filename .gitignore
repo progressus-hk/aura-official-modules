@@ -1,0 +1,6 @@
+node_modules/
+out/
+dist/
+.DS_Store
+*.aurapkg
+packages/aura.mobile-preview/modules/mobile-preview/native/aura-sim-bridge

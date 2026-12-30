@@ -1,0 +1,24 @@
+{
+  "targets": {
+    "darwin-arm64": {
+      "runner": "macos-14",
+      "moduleId": "mobile-preview",
+      "binaries": [
+        {
+          "source": "native/aura-sim-bridge.swift",
+          "output": "native/aura-sim-bridge",
+          "description": "macOS arm64 iOS Simulator bridge helper",
+          "command": [
+            "swiftc",
+            "-O",
+            "-target",
+            "arm64-apple-macos13.0",
+            "{source}",
+            "-o",
+            "{output}"
+          ]
+        }
+      ]
+    }
+  }
+}

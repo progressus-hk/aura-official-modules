@@ -1,0 +1,35 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "aura.mobile-preview",
+  "displayName": "Mobile Preview",
+  "version": "1.3.4",
+  "description": "Preview local servers, Android emulators, and iOS simulators.",
+  "author": {
+    "name": "Progressus HK Limited",
+    "url": "https://progressushk.com"
+  },
+  "homepage": "https://progressushk.com",
+  "repository": "https://github.com/progressus-hk/aura-official-modules",
+  "license": "MIT",
+  "keywords": [
+    "mobile",
+    "android",
+    "ios",
+    "simulator",
+    "emulator",
+    "preview"
+  ],
+  "extensions": {
+    "com.progressushk.aura": {
+      "engines": {
+        "aura": ">=0.1.0"
+      },
+      "kind": "plugin",
+      "category": "developer-tools",
+      "icon": "smartphone",
+      "modules": [
+        "./modules/mobile-preview"
+      ]
+    }
+  }
+}

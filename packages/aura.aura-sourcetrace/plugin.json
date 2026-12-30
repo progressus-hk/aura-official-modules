@@ -1,0 +1,34 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "aura.aura-sourcetrace",
+  "displayName": "Aura SourceTrace",
+  "version": "1.0.4",
+  "description": "Multi-tab Git commit graph, blame & heatmap inspector, diff/compare explorer, and pure-Git history editor (reword, squash, edit author/committer) for any Git repository in your Space.",
+  "author": {
+    "name": "Progressus HK Limited",
+    "url": "https://progressushk.com"
+  },
+  "homepage": "https://progressushk.com",
+  "repository": "https://github.com/progressus-hk/aura-official-modules",
+  "license": "MIT",
+  "keywords": [
+    "git",
+    "diff",
+    "blame",
+    "commit-graph",
+    "history"
+  ],
+  "extensions": {
+    "com.progressushk.aura": {
+      "engines": {
+        "aura": ">=0.1.0"
+      },
+      "kind": "plugin",
+      "category": "developer-tools",
+      "icon": "git-commit-horizontal",
+      "modules": [
+        "./modules/aura-sourcetrace"
+      ]
+    }
+  }
+}

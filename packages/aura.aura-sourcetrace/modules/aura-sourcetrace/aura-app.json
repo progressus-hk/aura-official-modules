@@ -1,0 +1,532 @@
+{
+  "id": "aura-sourcetrace",
+  "name": "Aura SourceTrace",
+  "version": "1.0.4",
+  "description": "Multi-tab Git commit graph, blame & heatmap inspector, diff/compare explorer, and pure-Git history editor (reword, squash, edit author/committer) for any Git repository in your Space.",
+  "icon": "git-commit-horizontal",
+  "entries": {
+    "ui": "src/ui/index.tsx",
+    "backend": "src/backend/index.ts"
+  },
+  "permissions": {
+    "backend": true,
+    "workspace.fs": "space-root",
+    "workspace.exec": ["git"],
+    "agent.tools": true,
+    "ai.roles": ["chat", "workspace_small"]
+  },
+  "contributes": {
+    "views": [
+      {
+        "id": "main",
+        "title": "Aura SourceTrace",
+        "description": "Multi-tab Git workbench with commit graph, blame/heatmap, history rewriting, staging, branches, stashes, and compare. Opens File Diff and Merge Conflict views dynamically in the Artifact Panel.",
+        "slot": "space-module",
+        "group": "workspace",
+        "icon": "git-commit-horizontal"
+      }
+    ],
+    "commands": [
+      {
+        "id": "sourcetrace.openRepoPicker",
+        "title": "SourceTrace: Open Repository Tab...",
+        "target": "ui"
+      },
+      {
+        "id": "sourcetrace.showGraph",
+        "title": "SourceTrace: Show Commit Graph",
+        "target": "ui"
+      },
+      {
+        "id": "sourcetrace.showChanges",
+        "title": "SourceTrace: Show Working Tree Changes",
+        "target": "ui"
+      },
+      {
+        "id": "sourcetrace.showBlame",
+        "title": "SourceTrace: Show File Blame & History",
+        "target": "ui"
+      },
+      {
+        "id": "sourcetrace.showCompare",
+        "title": "SourceTrace: Search & Compare",
+        "target": "ui"
+      },
+      {
+        "id": "sourcetrace.undoRewrite",
+        "title": "SourceTrace: Undo Last History Rewrite",
+        "target": "ui"
+      }
+    ],
+    "agentTools": [
+      {
+        "name": "git_discover_repos",
+        "description": "Discover Git repositories (nested repos, submodules, worktrees) inside the Space workspace, or validate a specific relative directory path.",
+        "policy": "auto",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "maxDepth": {
+              "type": "integer",
+              "description": "Maximum directory scan depth (default 4, max 6)."
+            },
+            "path": {
+              "type": "string",
+              "description": "Optional relative directory path to resolve as a Git root."
+            }
+          }
+        }
+      },
+      {
+        "name": "git_repo_status",
+        "description": "Inspect Git repository status (branch, HEAD, upstream, ahead/behind, staged/unstaged/untracked/conflicted files, paused operation state).",
+        "policy": "auto",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repoPath": {
+              "type": "string",
+              "description": "Relative repository path inside the Space workspace (default '.')."
+            }
+          }
+        }
+      },
+      {
+        "name": "git_log",
+        "description": "Read paginated commit history (with parent SHAs, refs, author/committer metadata, and optional path or branch filters).",
+        "policy": "auto",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repoPath": { "type": "string" },
+            "ref": {
+              "type": "string",
+              "description": "Branch, tag, or SHA (default all refs when omitted)."
+            },
+            "path": {
+              "type": "string",
+              "description": "Optional file or directory path filter."
+            },
+            "author": { "type": "string" },
+            "limit": {
+              "type": "integer",
+              "description": "Max commits to return (default 50, max 200)."
+            },
+            "skip": { "type": "integer", "description": "Pagination offset." }
+          }
+        }
+      },
+      {
+        "name": "git_search_commits",
+        "description": "Search commits by message, author, SHA, file path, or diff content pickaxe (-S / -G).",
+        "policy": "auto",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repoPath": { "type": "string" },
+            "message": { "type": "string" },
+            "author": { "type": "string" },
+            "sha": { "type": "string" },
+            "file": { "type": "string" },
+            "change": {
+              "type": "string",
+              "description": "Text or regex added/removed in diff."
+            },
+            "useRegex": { "type": "boolean" },
+            "matchCase": { "type": "boolean" },
+            "limit": { "type": "integer" }
+          }
+        }
+      },
+      {
+        "name": "git_commit_details",
+        "description": "Inspect full commit details including subject, body, author/committer timestamps, changed files, line stats, signature status, and pushed status.",
+        "policy": "auto",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repoPath": { "type": "string" },
+            "sha": { "type": "string", "description": "Commit SHA or ref." }
+          },
+          "required": ["sha"]
+        }
+      },
+      {
+        "name": "git_diff",
+        "description": "Compute unified diff between two refs, for a single commit, or for staged/unstaged working tree changes.",
+        "policy": "auto",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repoPath": { "type": "string" },
+            "baseRef": { "type": "string" },
+            "targetRef": { "type": "string" },
+            "sha": { "type": "string" },
+            "staged": { "type": "boolean" },
+            "path": { "type": "string" },
+            "threeDot": { "type": "boolean" }
+          }
+        }
+      },
+      {
+        "name": "git_blame",
+        "description": "Compute line-by-line Git blame for a file at an optional revision (or prior to a given commit SHA).",
+        "policy": "auto",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repoPath": { "type": "string" },
+            "path": {
+              "type": "string",
+              "description": "File path relative to repoPath."
+            },
+            "ref": {
+              "type": "string",
+              "description": "Optional commit/branch/tag (default working tree/HEAD)."
+            },
+            "startLine": { "type": "integer" },
+            "endLine": { "type": "integer" },
+            "ignoreWhitespace": { "type": "boolean" }
+          },
+          "required": ["path"]
+        }
+      },
+      {
+        "name": "git_file_history",
+        "description": "List commit history for a specific file or folder with rename following.",
+        "policy": "auto",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repoPath": { "type": "string" },
+            "path": { "type": "string" },
+            "ref": { "type": "string" },
+            "followRenames": { "type": "boolean" },
+            "noMerges": { "type": "boolean" },
+            "limit": { "type": "integer" }
+          },
+          "required": ["path"]
+        }
+      },
+      {
+        "name": "git_line_history",
+        "description": "Trace historical evolution of a specific line range in a file using git log -L.",
+        "policy": "auto",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repoPath": { "type": "string" },
+            "path": { "type": "string" },
+            "startLine": { "type": "integer" },
+            "endLine": { "type": "integer" },
+            "limit": { "type": "integer" }
+          },
+          "required": ["path", "startLine", "endLine"]
+        }
+      },
+      {
+        "name": "git_show_file_at_ref",
+        "description": "Read a file's contents or list a directory tree at any Git revision.",
+        "policy": "auto",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repoPath": { "type": "string" },
+            "ref": { "type": "string" },
+            "path": { "type": "string" }
+          },
+          "required": ["ref"]
+        }
+      },
+      {
+        "name": "git_list_refs",
+        "description": "List local/remote branches (with ahead/behind and upstream), tags, remotes (with web URLs), stashes, and worktrees.",
+        "policy": "auto",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repoPath": { "type": "string" },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "all",
+                "branches",
+                "tags",
+                "remotes",
+                "stashes",
+                "worktrees"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "name": "git_predict_conflicts",
+        "description": "Run a non-destructive dry-run git merge-tree check between two refs to predict conflicting files without modifying the working tree.",
+        "policy": "auto",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repoPath": { "type": "string" },
+            "sourceRef": { "type": "string" },
+            "targetRef": { "type": "string" }
+          },
+          "required": ["sourceRef", "targetRef"]
+        }
+      },
+      {
+        "name": "git_contributors",
+        "description": "List repository contributors with commit counts and email addresses.",
+        "policy": "auto",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repoPath": { "type": "string" },
+            "allBranches": { "type": "boolean" }
+          }
+        }
+      },
+      {
+        "name": "git_stage_unstage",
+        "description": "Stage or unstage files (or all changes) in the working tree.",
+        "policy": "ask",
+        "requiresApproval": true,
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repoPath": { "type": "string" },
+            "action": {
+              "type": "string",
+              "enum": [
+                "stage",
+                "unstage",
+                "stage_all",
+                "unstage_all",
+                "discard"
+              ]
+            },
+            "paths": { "type": "array", "items": { "type": "string" } }
+          },
+          "required": ["action"]
+        }
+      },
+      {
+        "name": "git_commit",
+        "description": "Create a Git commit (or amend HEAD) with optional co-author trailers.",
+        "policy": "ask",
+        "requiresApproval": true,
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repoPath": { "type": "string" },
+            "message": { "type": "string" },
+            "amend": { "type": "boolean" },
+            "coAuthors": { "type": "array", "items": { "type": "string" } }
+          },
+          "required": ["message"]
+        }
+      },
+      {
+        "name": "git_edit_commit_message",
+        "description": "Edit the commit message of HEAD or any historical ancestor commit on the current branch using conflict-free pure-Git object rewriting, saving an undo checkpoint.",
+        "policy": "ask",
+        "requiresApproval": true,
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repoPath": { "type": "string" },
+            "sha": {
+              "type": "string",
+              "description": "Target commit SHA to reword."
+            },
+            "message": {
+              "type": "string",
+              "description": "New full commit message."
+            }
+          },
+          "required": ["sha", "message"]
+        }
+      },
+      {
+        "name": "git_edit_commit_identity",
+        "description": "Edit author and/or committer (name, email, date/timezone) on a single commit or multiple commits on the current branch, saving an undo checkpoint.",
+        "policy": "ask",
+        "requiresApproval": true,
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repoPath": { "type": "string" },
+            "shas": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "One or more commit SHAs to update."
+            },
+            "authorName": { "type": "string" },
+            "authorEmail": { "type": "string" },
+            "authorDate": {
+              "type": "string",
+              "description": "ISO-8601 date string or Unix timestamp."
+            },
+            "committerName": { "type": "string" },
+            "committerEmail": { "type": "string" },
+            "committerDate": {
+              "type": "string",
+              "description": "ISO-8601 date string or Unix timestamp."
+            },
+            "syncCommitterToAuthor": { "type": "boolean" }
+          },
+          "required": ["shas"]
+        }
+      },
+      {
+        "name": "git_squash_commits",
+        "description": "Squash or fixup 2 or more commits on the current branch into a single commit with a chosen message and optional author/committer override, saving an undo checkpoint.",
+        "policy": "ask",
+        "requiresApproval": true,
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repoPath": { "type": "string" },
+            "shas": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "Two or more commit SHAs to squash."
+            },
+            "message": {
+              "type": "string",
+              "description": "Combined commit message."
+            },
+            "authorName": { "type": "string" },
+            "authorEmail": { "type": "string" },
+            "committerName": { "type": "string" },
+            "committerEmail": { "type": "string" }
+          },
+          "required": ["shas", "message"]
+        }
+      },
+      {
+        "name": "git_undo_rewrite",
+        "description": "Undo the last SourceTrace history rewrite (reword, squash, or identity edit) by restoring the saved pre-rewrite HEAD SHA.",
+        "policy": "ask",
+        "requiresApproval": true,
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repoPath": { "type": "string" },
+            "expectedHeadSha": { "type": "string" },
+            "restoreSha": { "type": "string" }
+          },
+          "required": ["restoreSha"]
+        }
+      },
+      {
+        "name": "git_branch_manage",
+        "description": "Create, switch/checkout, rename, or delete a Git branch.",
+        "policy": "ask",
+        "requiresApproval": true,
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repoPath": { "type": "string" },
+            "action": {
+              "type": "string",
+              "enum": ["create", "switch", "rename", "delete"]
+            },
+            "name": { "type": "string" },
+            "newName": { "type": "string" },
+            "baseRef": { "type": "string" },
+            "force": { "type": "boolean" }
+          },
+          "required": ["action", "name"]
+        }
+      },
+      {
+        "name": "git_stash_manage",
+        "description": "Save, apply, pop, rename, or drop a Git stash.",
+        "policy": "ask",
+        "requiresApproval": true,
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repoPath": { "type": "string" },
+            "action": {
+              "type": "string",
+              "enum": ["push", "apply", "pop", "drop", "rename"]
+            },
+            "ref": { "type": "string" },
+            "message": { "type": "string" },
+            "includeUntracked": { "type": "boolean" }
+          },
+          "required": ["action"]
+        }
+      },
+      {
+        "name": "git_tag_manage",
+        "description": "Create, delete, or push a Git tag.",
+        "policy": "ask",
+        "requiresApproval": true,
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repoPath": { "type": "string" },
+            "action": {
+              "type": "string",
+              "enum": ["create", "delete", "push"]
+            },
+            "name": { "type": "string" },
+            "targetRef": { "type": "string" },
+            "message": { "type": "string" },
+            "remote": { "type": "string" }
+          },
+          "required": ["action", "name"]
+        }
+      },
+      {
+        "name": "git_sync",
+        "description": "Fetch, pull, or push changes with a remote.",
+        "policy": "ask",
+        "requiresApproval": true,
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repoPath": { "type": "string" },
+            "action": { "type": "string", "enum": ["fetch", "pull", "push"] },
+            "remote": { "type": "string" },
+            "branch": { "type": "string" },
+            "forceWithLease": { "type": "boolean" },
+            "prune": { "type": "boolean" }
+          },
+          "required": ["action"]
+        }
+      },
+      {
+        "name": "git_history_op",
+        "description": "Run merge, cherry-pick, revert, reset, or continue/skip/abort a paused Git operation.",
+        "policy": "ask",
+        "requiresApproval": true,
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repoPath": { "type": "string" },
+            "action": {
+              "type": "string",
+              "enum": [
+                "merge",
+                "cherry_pick",
+                "revert",
+                "reset_soft",
+                "reset_mixed",
+                "reset_hard",
+                "continue",
+                "skip",
+                "abort"
+              ]
+            },
+            "ref": { "type": "string" }
+          },
+          "required": ["action"]
+        }
+      }
+    ]
+  }
+}
